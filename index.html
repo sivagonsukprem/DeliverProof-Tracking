@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeliverProof — ระบบติดตามการจัดส่ง & หลักฐานส่งของ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: { 50:'#eff6ff',100:'#dbeafe',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e3a8a',900:'#0f172a' },
+          accent: { 400:'#fb923c',500:'#f97316',600:'#ea580c' },
+          success: { 400:'#4ade80',500:'#22c55e',600:'#16a34a' },
+          warn: { 400:'#facc15',500:'#eab308' },
+          danger: { 400:'#f87171',500:'#ef4444' },
+        },
+        fontFamily: { sans: ['Inter','Noto Sans Thai','sans-serif'] },
+        animation: {
+          'fade-in': 'fadeIn .6s ease forwards',
+          'slide-up': 'slideUp .6s ease forwards',
+          'pulse-slow': 'pulse 3s infinite',
+          'ping-slow': 'ping 2s cubic-bezier(0,0,.2,1) infinite',
+          'bounce-slow': 'bounce 2s infinite',
+          'spin-slow': 'spin 8s linear infinite',
+        },
+        keyframes: {
+          fadeIn: { '0%':{ opacity:'0' }, '100%':{ opacity:'1' } },
+          slideUp: { '0%':{ opacity:'0', transform:'translateY(30px)' }, '100%':{ opacity:'1', transform:'translateY(0)' } },
+        },
+      }
+    }
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Thai:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Inter','Noto Sans Thai', sans-serif; background: #0f172a; color: #f1f5f9; }
+
+  /* Glow effects */
+  .glow-blue { box-shadow: 0 0 30px rgba(59,130,246,.35); }
+  .glow-orange { box-shadow: 0 0 30px rgba(249,115,22,.35); }
+  .glow-green { box-shadow: 0 0 20px rgba(34,197,94,.25); }
+
+  /* Gradient text */
+  .gradient-text { background: linear-gradient(135deg,#60a5fa,#f97316); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .gradient-text-green { background: linear-gradient(135deg,#4ade80,#3b82f6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+  /* Glass card */
+  .glass { background: rgba(30,58,138,.25); backdrop-filter: blur(12px); border: 1px solid rgba(99,155,255,.15); }
+  .glass-dark { background: rgba(15,23,42,.7); backdrop-filter: blur(16px); border: 1px solid rgba(99,155,255,.12); }
+  .glass-light { background: rgba(255,255,255,.04); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.08); }
+
+  /* Animated gradient background */
+  .hero-bg { background: radial-gradient(ellipse at 20% 50%, rgba(37,99,235,.2) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(249,115,22,.15) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(34,197,94,.1) 0%, transparent 60%), #0f172a; }
+  .section-bg { background: radial-gradient(ellipse at 50% 0%, rgba(37,99,235,.08) 0%, transparent 70%), #111827; }
+
+  /* Progress bar animation */
+  .progress-fill { transition: width 1.5s ease; }
+
+  /* Map placeholder */
+  .map-bg { background: linear-gradient(180deg,#1e293b 0%,#0f172a 100%); position:relative; overflow:hidden; }
+  .map-grid { background-image: linear-gradient(rgba(59,130,246,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,.06) 1px, transparent 1px); background-size: 40px 40px; }
+
+  /* Vehicle marker */
+  .vehicle-marker { position:absolute; cursor:pointer; transition: transform .2s; }
+  .vehicle-marker:hover { transform:scale(1.2); z-index:10; }
+
+  /* Tab active */
+  .tab-btn.active { background: rgba(37,99,235,.3); border-color: #3b82f6; color: #60a5fa; }
+
+  /* Mobile frame */
+  .mobile-frame { background: #1e293b; border-radius: 2.5rem; border: 3px solid #334155; box-shadow: 0 0 60px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.05); }
+  .mobile-notch { background: #0f172a; border-radius: 0 0 1rem 1rem; }
+
+  /* Status badge */
+  .badge-green { background:rgba(34,197,94,.15); color:#4ade80; border:1px solid rgba(34,197,94,.3); }
+  .badge-blue { background:rgba(59,130,246,.15); color:#60a5fa; border:1px solid rgba(59,130,246,.3); }
+  .badge-orange { background:rgba(249,115,22,.15); color:#fb923c; border:1px solid rgba(249,115,22,.3); }
+  .badge-red { background:rgba(239,68,68,.15); color:#f87171; border:1px solid rgba(239,68,68,.3); }
+  .badge-gray { background:rgba(148,163,184,.15); color:#94a3b8; border:1px solid rgba(148,163,184,.3); }
+
+  /* Scroll animation */
+  .reveal { opacity:0; transform:translateY(40px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.visible { opacity:1; transform:translateY(0); }
+
+  /* Ping dot */
+  .ping-dot { position:relative; display:inline-flex; }
+  .ping-dot::before { content:''; position:absolute; inset:-3px; border-radius:50%; background:rgba(34,197,94,.4); animation: ping 1.5s ease infinite; }
+
+  /* Navbar scroll */
+  .navbar { transition: background .3s, box-shadow .3s; }
+  .navbar.scrolled { background: rgba(15,23,42,.95); backdrop-filter:blur(20px); box-shadow:0 1px 0 rgba(255,255,255,.06); }
+</style>
+</head>
+<body class="antialiased">
+
+<!-- ===== NAVBAR ===== -->
+<nav id="navbar" class="navbar fixed top-0 left-0 right-0 z-50 py-4 px-6">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center glow-blue">
+        <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      </div>
+      <span class="font-bold text-xl tracking-tight">Deliver<span class="text-blue-400">Proof</span></span>
+      <span class="hidden sm:block text-xs px-2 py-0.5 rounded-full badge-blue font-medium ml-1">BETA</span>
+    </div>
+    <div class="hidden md:flex items-center gap-8 text-sm text-slate-400">
+      <a href="#features" class="hover:text-white transition">Features</a>
+      <a href="#demo" class="hover:text-white transition">Demo</a>
+      <a href="#dashboard" class="hover:text-white transition">Dashboard</a>
+      <a href="#pricing" class="hover:text-white transition">ราคา</a>
+    </div>
+    <div class="flex items-center gap-3">
+      <a href="#demo" class="hidden sm:block text-sm text-slate-300 hover:text-white transition px-4 py-2">ดู Demo</a>
+      <a href="#contact" class="text-sm font-semibold bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 px-4 py-2 rounded-lg transition glow-blue">เริ่มใช้งาน</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===== HERO ===== -->
+<section class="hero-bg min-h-screen flex items-center pt-20 pb-16 px-6 relative overflow-hidden">
+  <!-- Background decorations -->
+  <div class="absolute top-20 left-10 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-20 right-10 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-800/5 rounded-full blur-3xl pointer-events-none"></div>
+
+  <div class="max-w-7xl mx-auto w-full">
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <!-- Left: Text -->
+      <div class="animate-fade-in">
+        <!-- Trust badge -->
+        <div class="inline-flex items-center gap-2 glass px-4 py-2 rounded-full text-sm mb-8">
+          <span class="ping-dot w-2 h-2 bg-green-400 rounded-full"></span>
+          <span class="text-green-400 font-medium">Live System — ใช้งานจริงแล้ว 200+ บริษัท</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black leading-tight mb-6">
+          <span class="text-white">หมดปัญหา</span><br/>
+          <span class="gradient-text">ลูกค้าไม่ได้รับของ</span><br/>
+          <span class="text-white text-3xl sm:text-4xl lg:text-5xl font-bold">อีกต่อไป</span>
+        </h1>
+
+        <p class="text-slate-400 text-lg sm:text-xl leading-relaxed mb-4 max-w-xl">
+          ทุกการส่ง <strong class="text-white">มีหลักฐานยืนยัน 100%</strong> — รูปถ่าย, GPS, เวลา<br/>
+          ลดข้อพิพาทลูกค้า ลดต้นทุน เพิ่มความเชื่อมั่น
+        </p>
+
+        <!-- Value props -->
+        <div class="flex flex-wrap gap-3 mb-8">
+          <span class="flex items-center gap-1.5 text-sm text-green-400 font-medium"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>ไม่ต้องติดตั้งซอฟต์แวร์</span>
+          <span class="flex items-center gap-1.5 text-sm text-green-400 font-medium"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>ใช้ได้วันนี้เลย</span>
+          <span class="flex items-center gap-1.5 text-sm text-green-400 font-medium"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>รองรับทุกธุรกิจ</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4">
+          <a href="#demo" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-bold px-8 py-4 rounded-xl text-lg transition glow-orange group">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            ดู Demo Live
+            <span class="group-hover:translate-x-1 transition">→</span>
+          </a>
+          <a href="#contact" class="inline-flex items-center justify-center gap-2 glass hover:bg-blue-900/30 text-white font-semibold px-8 py-4 rounded-xl text-lg transition">
+            เริ่มใช้งานฟรี 14 วัน
+          </a>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-3 gap-6 mt-10 pt-8 border-t border-slate-800">
+          <div>
+            <div class="text-3xl font-black text-white">98<span class="text-blue-400">%</span></div>
+            <div class="text-sm text-slate-500 mt-0.5">ความพึงพอใจลูกค้า</div>
+          </div>
+          <div>
+            <div class="text-3xl font-black text-white">-60<span class="text-orange-400">%</span></div>
+            <div class="text-sm text-slate-500 mt-0.5">ข้อพิพาทลดลง</div>
+          </div>
+          <div>
+            <div class="text-3xl font-black text-white">5<span class="text-green-400">นาที</span></div>
+            <div class="text-sm text-slate-500 mt-0.5">ตั้งค่าเริ่มต้น</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Hero UI Preview -->
+      <div class="relative animate-fade-in" style="animation-delay:.3s">
+        <!-- Dashboard preview card -->
+        <div class="glass rounded-2xl p-4 glow-blue relative z-10">
+          <div class="flex items-center gap-2 mb-4">
+            <div class="flex gap-1.5"><div class="w-3 h-3 rounded-full bg-red-400"></div><div class="w-3 h-3 rounded-full bg-yellow-400"></div><div class="w-3 h-3 rounded-full bg-green-400"></div></div>
+            <div class="flex-1 bg-slate-800 rounded-md px-3 py-1 text-xs text-slate-400 text-center">app.deliverproof.com/dashboard</div>
+          </div>
+          <!-- Mini dashboard -->
+          <div class="grid grid-cols-4 gap-2 mb-3">
+            <div class="glass-light rounded-xl p-3 text-center"><div class="text-2xl font-black text-white">48</div><div class="text-xs text-slate-400">งานวันนี้</div></div>
+            <div class="glass-light rounded-xl p-3 text-center"><div class="text-2xl font-black text-green-400">39</div><div class="text-xs text-slate-400">สำเร็จ</div></div>
+            <div class="glass-light rounded-xl p-3 text-center"><div class="text-2xl font-black text-blue-400">7</div><div class="text-xs text-slate-400">กำลังส่ง</div></div>
+            <div class="glass-light rounded-xl p-3 text-center"><div class="text-2xl font-black text-red-400">2</div><div class="text-xs text-slate-400">มีปัญหา</div></div>
+          </div>
+          <!-- Map preview -->
+          <div class="map-bg map-grid rounded-xl h-32 relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-b from-transparent to-slate-900/50"></div>
+            <!-- Route line -->
+            <svg class="absolute inset-0 w-full h-full" viewBox="0 0 400 130" preserveAspectRatio="none">
+              <path d="M 30 100 Q 100 30 160 60 Q 220 90 280 40 Q 340 10 380 50" stroke="#3b82f6" stroke-width="2" fill="none" stroke-dasharray="6,4" opacity=".6"/>
+            </svg>
+            <!-- Vehicles -->
+            <div class="absolute" style="top:35%;left:40%">
+              <div class="relative">
+                <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg animate-bounce-slow">🚚</div>
+                <div class="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-ping-slow"></div>
+              </div>
+            </div>
+            <div class="absolute" style="top:20%;left:68%">
+              <div class="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">🚐</div>
+            </div>
+            <div class="absolute" style="top:60%;left:20%">
+              <div class="w-7 h-7 bg-green-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">✓</div>
+            </div>
+            <div class="absolute bottom-2 right-2 glass px-2 py-1 rounded-lg text-xs text-green-400 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> Real-time
+            </div>
+          </div>
+          <!-- Delivery list preview -->
+          <div class="mt-3 space-y-2">
+            <div class="flex items-center gap-3 glass-light rounded-lg px-3 py-2">
+              <div class="w-2 h-2 bg-green-400 rounded-full"></div>
+              <div class="flex-1 text-xs text-slate-300">Route A — สุขุมวิท 21</div>
+              <span class="badge-green text-xs px-2 py-0.5 rounded-full">สำเร็จ</span>
+            </div>
+            <div class="flex items-center gap-3 glass-light rounded-lg px-3 py-2">
+              <div class="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+              <div class="flex-1 text-xs text-slate-300">Route B — รามคำแหง</div>
+              <span class="badge-blue text-xs px-2 py-0.5 rounded-full">กำลังส่ง</span>
+            </div>
+          </div>
+        </div>
+        <!-- Floating badge -->
+        <div class="absolute -top-4 -right-4 glass px-4 py-2.5 rounded-xl glow-green z-20 animate-bounce-slow">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📸</span>
+            <div>
+              <div class="text-xs font-bold text-green-400">หลักฐานยืนยัน</div>
+              <div class="text-xs text-slate-400">ส่งแล้ว 14:32</div>
+            </div>
+          </div>
+        </div>
+        <div class="absolute -bottom-4 -left-4 glass px-4 py-2.5 rounded-xl glow-orange z-20">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">📍</span>
+            <div>
+              <div class="text-xs font-bold text-orange-400">GPS ยืนยัน</div>
+              <div class="text-xs text-slate-400">13.7563° N, 100.5018° E</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== BEFORE vs AFTER ===== -->
+<section class="section-bg py-20 px-6 reveal" id="before-after">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-12">
+      <span class="badge-orange px-3 py-1 rounded-full text-sm font-medium mb-4 inline-block">ปัญหาที่คุณเจออยู่ทุกวัน</span>
+      <h2 class="text-3xl sm:text-4xl font-black text-white mb-3">ก่อน <span class="text-red-400">VS</span> หลัง ใช้ DeliverProof</h2>
+      <p class="text-slate-400">เปลี่ยนระบบส่งของจาก "เดาสุ่ม" เป็น "มีหลักฐาน"</p>
+    </div>
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- Before -->
+      <div class="rounded-2xl p-6 border border-red-900/40 bg-red-950/20">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center text-xl">😰</div>
+          <h3 class="text-xl font-bold text-red-400">ก่อนใช้ระบบ</h3>
+        </div>
+        <div class="space-y-4">
+          <div class="flex gap-3 items-start"><span class="text-red-400 mt-0.5 flex-shrink-0">✕</span><p class="text-slate-400">"ส่งแล้วนะ แต่ไม่มีหลักฐานอะไรเลย"</p></div>
+          <div class="flex gap-3 items-start"><span class="text-red-400 mt-0.5 flex-shrink-0">✕</span><p class="text-slate-400">ลูกค้าโทรถามซ้ำๆ ว่าของถึงไหนแล้ว</p></div>
+          <div class="flex gap-3 items-start"><span class="text-red-400 mt-0.5 flex-shrink-0">✕</span><p class="text-slate-400">พนักงานบอกส่งแล้ว แต่ไม่รู้จะเชื่อไหม</p></div>
+          <div class="flex gap-3 items-start"><span class="text-red-400 mt-0.5 flex-shrink-0">✕</span><p class="text-slate-400">ข้อพิพาทลูกค้าเสียเวลาแก้หลายวัน</p></div>
+          <div class="flex gap-3 items-start"><span class="text-red-400 mt-0.5 flex-shrink-0">✕</span><p class="text-slate-400">ไม่รู้สถานะงานแบบ Real-time</p></div>
+        </div>
+        <div class="mt-6 p-4 bg-red-500/10 rounded-xl border border-red-500/20">
+          <div class="text-sm text-red-400 font-medium">ผลลัพธ์ที่ตามมา</div>
+          <div class="text-slate-300 mt-1">เสียลูกค้า • ต้นทุนสูง • พนักงานไม่มีความรับผิดชอบ</div>
+        </div>
+      </div>
+      <!-- After -->
+      <div class="rounded-2xl p-6 border border-green-900/40 bg-green-950/20">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl bg-green-500/20 flex items-center justify-center text-xl">🚀</div>
+          <h3 class="text-xl font-bold text-green-400">หลังใช้ DeliverProof</h3>
+        </div>
+        <div class="space-y-4">
+          <div class="flex gap-3 items-start"><span class="text-green-400 mt-0.5 flex-shrink-0">✓</span><p class="text-slate-300">รูปถ่ายหน้าบ้าน + GPS + เวลา ทุกครั้ง</p></div>
+          <div class="flex gap-3 items-start"><span class="text-green-400 mt-0.5 flex-shrink-0">✓</span><p class="text-slate-300">ลูกค้าติดตามสถานะได้เอง ผ่าน Link</p></div>
+          <div class="flex gap-3 items-start"><span class="text-green-400 mt-0.5 flex-shrink-0">✓</span><p class="text-slate-300">พนักงานยืนยันผ่านมือถือ ไม่ต้องกระดาษ</p></div>
+          <div class="flex gap-3 items-start"><span class="text-green-400 mt-0.5 flex-shrink-0">✓</span><p class="text-slate-300">แก้ข้อพิพาทได้ใน 30 วินาที มีหลักฐานครบ</p></div>
+          <div class="flex gap-3 items-start"><span class="text-green-400 mt-0.5 flex-shrink-0">✓</span><p class="text-slate-300">Dashboard Real-time ดูได้ทุกที่ทุกเวลา</p></div>
+        </div>
+        <div class="mt-6 p-4 bg-green-500/10 rounded-xl border border-green-500/20">
+          <div class="text-sm text-green-400 font-medium">ผลลัพธ์จริงจากลูกค้า</div>
+          <div class="text-slate-300 mt-1">ข้อพิพาทลด 60% • ลูกค้าพอใจ 98% • ประหยัดเวลา 3 ชม./วัน</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== KEY FEATURES ===== -->
+<section class="py-20 px-6 reveal" id="features" style="background:#0f172a">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-14">
+      <span class="badge-blue px-3 py-1 rounded-full text-sm font-medium mb-4 inline-block">ทำได้ทุกอย่างที่ธุรกิจต้องการ</span>
+      <h2 class="text-3xl sm:text-4xl font-black text-white mb-3">ฟีเจอร์ที่ <span class="gradient-text">ออกแบบมาเพื่อคุณ</span></h2>
+      <p class="text-slate-400 max-w-xl mx-auto">ไม่ว่าจะส่งพัสดุ อาหาร ยา หรือสินค้า — ระบบรองรับทุกประเภทธุรกิจ</p>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Feature cards -->
+      <div class="glass rounded-2xl p-6 hover:border-blue-500/40 transition group">
+        <div class="w-12 h-12 rounded-xl bg-blue-500/20 flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition">🗺️</div>
+        <h3 class="text-white font-bold mb-2">Live Map Tracking</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">ติดตามรถจัดส่งแบบ Real-time บนแผนที่ เห็นตำแหน่งทุกคันพร้อมกัน</p>
+        <div class="mt-4 flex items-center gap-2 text-xs text-blue-400 font-medium">
+          <span class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse"></span> Real-time Tracking
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6 hover:border-orange-500/40 transition group">
+        <div class="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition">📸</div>
+        <h3 class="text-white font-bold mb-2">Proof of Delivery</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">รูปถ่ายหน้าบ้านพร้อม Timestamp และพิกัด GPS อัตโนมัติ ลบไม่ได้</p>
+        <div class="mt-4 flex items-center gap-2 text-xs text-orange-400 font-medium">
+          <span class="w-1.5 h-1.5 bg-orange-400 rounded-full"></span> Photo + GPS + Timestamp
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6 hover:border-green-500/40 transition group">
+        <div class="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition">🔗</div>
+        <h3 class="text-white font-bold mb-2">Customer Tracking Link</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">ส่ง Link ให้ลูกค้าติดตามสถานะได้เอง ลดสายโทรถามซ้ำๆ</p>
+        <div class="mt-4 flex items-center gap-2 text-xs text-green-400 font-medium">
+          <span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span> Self-service Tracking
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6 hover:border-purple-500/40 transition group">
+        <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition">📱</div>
+        <h3 class="text-white font-bold mb-2">Driver Mobile App</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">แอปสำหรับคนขับ ไม่ต้องติดตั้ง ใช้บนมือถือธรรมดา ง่ายมาก</p>
+        <div class="mt-4 flex items-center gap-2 text-xs text-purple-400 font-medium">
+          <span class="w-1.5 h-1.5 bg-purple-400 rounded-full"></span> Web-based, ไม่ต้องลง App
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6 hover:border-yellow-500/40 transition group">
+        <div class="w-12 h-12 rounded-xl bg-yellow-500/20 flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition">📊</div>
+        <h3 class="text-white font-bold mb-2">Business Dashboard</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">รายงานสรุปรายวัน/รายสัปดาห์ ดูประสิทธิภาพทีมได้ทันที</p>
+        <div class="mt-4 flex items-center gap-2 text-xs text-yellow-400 font-medium">
+          <span class="w-1.5 h-1.5 bg-yellow-400 rounded-full"></span> Analytics &amp; Reports
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6 hover:border-pink-500/40 transition group">
+        <div class="w-12 h-12 rounded-xl bg-pink-500/20 flex items-center justify-center mb-4 text-2xl group-hover:scale-110 transition">🔔</div>
+        <h3 class="text-white font-bold mb-2">Auto Notifications</h3>
+        <p class="text-slate-400 text-sm leading-relaxed">แจ้งเตือนลูกค้าอัตโนมัติ เมื่อรถใกล้ถึง และเมื่อส่งสำเร็จ</p>
+        <div class="mt-4 flex items-center gap-2 text-xs text-pink-400 font-medium">
+          <span class="w-1.5 h-1.5 bg-pink-400 rounded-full"></span> SMS / LINE / Email
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== DEMO FLOW ===== -->
+<section class="section-bg py-20 px-6 reveal" id="demo">
+  <div class="max-w-5xl mx-auto">
+    <div class="text-center mb-14">
+      <span class="badge-orange px-3 py-1 rounded-full text-sm font-medium mb-4 inline-block">ดูขั้นตอนการทำงาน</span>
+      <h2 class="text-3xl sm:text-4xl font-black text-white mb-3">Demo Flow — <span class="gradient-text">ง่ายมาก 3 ขั้นตอน</span></h2>
+    </div>
+    <div class="relative">
+      <!-- Connecting line -->
+      <div class="hidden md:block absolute top-16 left-1/6 right-1/6 h-0.5 bg-gradient-to-r from-blue-500 via-orange-500 to-green-500 opacity-40"></div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="glass rounded-2xl p-6 text-center relative">
+          <div class="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center mx-auto mb-4 text-3xl">📋</div>
+          <div class="absolute top-4 right-4 text-xs badge-blue px-2 py-0.5 rounded-full font-bold">Step 1</div>
+          <h3 class="text-white font-bold text-lg mb-2">สร้างรายการส่ง</h3>
+          <p class="text-slate-400 text-sm">เพิ่มรายการ กำหนดเส้นทาง มอบหมายให้พนักงาน</p>
+          <div class="mt-4 space-y-1.5 text-left">
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-blue-400">→</span> ระบุชื่อ-ที่อยู่ลูกค้า</div>
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-blue-400">→</span> ส่ง Link ให้คนขับ</div>
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-blue-400">→</span> ลูกค้าได้รับ Tracking Link</div>
+          </div>
+        </div>
+        <div class="glass rounded-2xl p-6 text-center relative border-orange-500/20">
+          <div class="w-14 h-14 rounded-2xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center mx-auto mb-4 text-3xl">🚚</div>
+          <div class="absolute top-4 right-4 text-xs badge-orange px-2 py-0.5 rounded-full font-bold">Step 2</div>
+          <h3 class="text-white font-bold text-lg mb-2">คนขับส่งของ</h3>
+          <p class="text-slate-400 text-sm">เปิดแอป ถ่ายรูป กดยืนยัน — เสร็จใน 10 วินาที</p>
+          <div class="mt-4 space-y-1.5 text-left">
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-orange-400">→</span> GPS บันทึกตำแหน่งอัตโนมัติ</div>
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-orange-400">→</span> ถ่ายรูปหน้าบ้าน</div>
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-orange-400">→</span> กดยืนยันส่งสำเร็จ</div>
+          </div>
+        </div>
+        <div class="glass rounded-2xl p-6 text-center relative border-green-500/20">
+          <div class="w-14 h-14 rounded-2xl bg-green-500/20 border border-green-500/30 flex items-center justify-center mx-auto mb-4 text-3xl">✅</div>
+          <div class="absolute top-4 right-4 text-xs badge-green px-2 py-0.5 rounded-full font-bold">Step 3</div>
+          <h3 class="text-white font-bold text-lg mb-2">หลักฐานครบ</h3>
+          <p class="text-slate-400 text-sm">ลูกค้าได้รับแจ้ง เจ้าของเห็น Dashboard อัปเดตทันที</p>
+          <div class="mt-4 space-y-1.5 text-left">
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-green-400">→</span> ลูกค้าได้รับ Notification</div>
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-green-400">→</span> ดูรูปหลักฐานได้ทันที</div>
+            <div class="flex items-center gap-2 text-xs text-slate-400"><span class="text-green-400">→</span> Dashboard อัปเดต Real-time</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 3 VIEWS TABS ===== -->
+<section class="py-20 px-6 reveal" style="background:#0f172a" id="views">
+  <div class="max-w-7xl mx-auto">
+    <div class="text-center mb-10">
+      <span class="badge-blue px-3 py-1 rounded-full text-sm font-medium mb-4 inline-block">มุมมอง 3 ฝ่าย</span>
+      <h2 class="text-3xl sm:text-4xl font-black text-white mb-3">ทุกคนในทีม <span class="gradient-text">ใช้งานได้หมด</span></h2>
+    </div>
+    <!-- Tab buttons -->
+    <div class="flex justify-center gap-3 mb-8">
+      <button onclick="switchTab('customer')" class="tab-btn active px-5 py-2.5 rounded-xl border border-slate-700 text-sm font-medium text-slate-300 transition" data-tab="customer">👤 ลูกค้า</button>
+      <button onclick="switchTab('driver')" class="tab-btn px-5 py-2.5 rounded-xl border border-slate-700 text-sm font-medium text-slate-300 transition" data-tab="driver">🚚 คนขับ</button>
+      <button onclick="switchTab('owner')" class="tab-btn px-5 py-2.5 rounded-xl border border-slate-700 text-sm font-medium text-slate-300 transition" data-tab="owner">📊 เจ้าของธุรกิจ</button>
+    </div>
+
+    <!-- Tab: Customer -->
+    <div id="tab-customer" class="tab-content">
+      <div class="glass rounded-2xl p-6 max-w-4xl mx-auto">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-xl">👤</div>
+          <div>
+            <h3 class="text-white font-bold">Customer Tracking Page</h3>
+            <p class="text-slate-400 text-sm">หน้าที่ลูกค้าเปิดผ่าน Link ที่ได้รับทาง SMS/LINE</p>
+          </div>
+          <div class="ml-auto"><span class="badge-green px-3 py-1 rounded-full text-xs font-medium">กำลังจัดส่ง</span></div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-6">
+          <!-- Customer left -->
+          <div class="space-y-4">
+            <div class="glass-light rounded-xl p-4">
+              <div class="text-xs text-slate-500 mb-2">รายละเอียดการจัดส่ง</div>
+              <div class="space-y-2.5">
+                <div class="flex gap-2"><span class="text-slate-500 text-sm w-20">ลูกค้า:</span><span class="text-white text-sm font-medium">คุณสมชาย ใจดี</span></div>
+                <div class="flex gap-2"><span class="text-slate-500 text-sm w-20">ที่อยู่:</span><span class="text-slate-300 text-sm">99/5 ถ.สุขุมวิท 21 แขวงคลองเตยเหนือ กทม.</span></div>
+                <div class="flex gap-2"><span class="text-slate-500 text-sm w-20">สินค้า:</span><span class="text-slate-300 text-sm">กล่องพัสดุ × 2 ชิ้น</span></div>
+                <div class="flex gap-2"><span class="text-slate-500 text-sm w-20">คนขับ:</span><span class="text-slate-300 text-sm">นายวิชัย สมบัติ (BKK-1234)</span></div>
+              </div>
+            </div>
+            <!-- Status timeline -->
+            <div class="glass-light rounded-xl p-4">
+              <div class="text-xs text-slate-500 mb-3">ติดตามสถานะ</div>
+              <div class="space-y-3">
+                <div class="flex gap-3 items-start"><div class="w-3 h-3 bg-green-400 rounded-full mt-1 flex-shrink-0"></div><div><div class="text-sm text-white">รับงานแล้ว</div><div class="text-xs text-slate-500">08:30 น.</div></div></div>
+                <div class="flex gap-3 items-start"><div class="w-3 h-3 bg-green-400 rounded-full mt-1 flex-shrink-0"></div><div><div class="text-sm text-white">ออกจากคลัง</div><div class="text-xs text-slate-500">09:15 น.</div></div></div>
+                <div class="flex gap-3 items-start"><div class="w-3 h-3 bg-blue-400 rounded-full mt-1 flex-shrink-0 animate-pulse"></div><div><div class="text-sm text-white font-medium">กำลังจัดส่ง (อีก ~15 นาที)</div><div class="text-xs text-slate-500">14:20 น.</div></div></div>
+                <div class="flex gap-3 items-start opacity-40"><div class="w-3 h-3 bg-slate-600 rounded-full mt-1 flex-shrink-0"></div><div><div class="text-sm text-slate-400">ส่งสำเร็จ</div></div></div>
+              </div>
+            </div>
+          </div>
+          <!-- Customer right: map -->
+          <div>
+            <div class="map-bg map-grid rounded-xl h-52 relative overflow-hidden mb-4">
+              <div class="absolute inset-0 bg-gradient-to-b from-transparent to-slate-900/30"></div>
+              <svg class="absolute inset-0 w-full h-full" viewBox="0 0 350 200">
+                <path d="M 30 160 Q 100 80 180 100 Q 260 120 320 60" stroke="#3b82f6" stroke-width="2.5" fill="none" stroke-dasharray="8,4" opacity=".7"/>
+                <circle cx="320" cy="60" r="8" fill="rgba(34,197,94,0.3)" stroke="#22c55e" stroke-width="2"/>
+                <text x="325" y="55" font-size="10" fill="#22c55e">📍 ปลายทาง</text>
+              </svg>
+              <div class="absolute" style="top:43%;left:50%">
+                <div class="relative">
+                  <div class="w-9 h-9 bg-blue-500 rounded-full flex items-center justify-center border-2 border-white shadow-xl text-lg animate-bounce-slow">🚚</div>
+                  <div class="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-ping-slow"></div>
+                </div>
+              </div>
+              <div class="absolute bottom-2 left-2 glass px-2 py-1 rounded-lg text-xs text-slate-300">📍 13.7234° N, 100.5312° E</div>
+            </div>
+            <div class="glass-light rounded-xl p-4">
+              <div class="text-xs text-slate-500 mb-2">คนขับกำลังจัดส่ง</div>
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">ว</div>
+                <div><div class="text-white text-sm font-medium">นายวิชัย สมบัติ</div><div class="text-slate-400 text-xs">ทะเบียน BKK-1234 • โทร: 081-xxx-xxxx</div></div>
+                <button class="ml-auto glass px-3 py-1.5 rounded-lg text-xs text-blue-400 hover:bg-blue-900/30 transition">โทร</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Driver -->
+    <div id="tab-driver" class="tab-content hidden">
+      <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-6 items-start">
+        <!-- Mobile frame -->
+        <div class="flex justify-center">
+          <div class="mobile-frame w-64 p-3 relative">
+            <div class="mobile-notch w-24 h-6 mx-auto mb-3 flex items-center justify-center">
+              <div class="w-16 h-1 bg-slate-700 rounded-full"></div>
+            </div>
+            <!-- App UI inside phone -->
+            <div class="space-y-3 text-sm">
+              <div class="bg-blue-600 rounded-xl px-3 py-2 text-center">
+                <div class="text-white font-bold text-xs">DeliverProof Driver</div>
+              </div>
+              <!-- Job info -->
+              <div class="bg-slate-800 rounded-xl p-3">
+                <div class="text-xs text-slate-400 mb-1">งานปัจจุบัน</div>
+                <div class="text-white font-bold text-sm">Route B — Stop 4/8</div>
+                <div class="text-slate-400 text-xs mt-1">คุณมานี มีทรัพย์ — รามคำแหง 41</div>
+              </div>
+              <!-- GPS -->
+              <div class="bg-slate-800 rounded-xl p-3 flex items-center gap-2">
+                <span class="text-green-400">📍</span>
+                <div>
+                  <div class="text-xs text-green-400 font-medium">GPS: Active</div>
+                  <div class="text-xs text-slate-400">13.7891° N, 100.6234° E</div>
+                </div>
+                <span class="ml-auto text-xs text-slate-500">14:32</span>
+              </div>
+              <!-- Photo preview -->
+              <div id="phone-photo" class="bg-slate-800 rounded-xl overflow-hidden">
+                <div id="phone-photo-placeholder" class="h-28 flex flex-col items-center justify-center gap-2 text-slate-500">
+                  <span class="text-3xl">📷</span>
+                  <span class="text-xs">กดถ่ายรูปหน้าบ้าน</span>
+                </div>
+                <img id="phone-photo-img" src="https://picsum.photos/250/112?random=42" class="w-full h-28 object-cover hidden" alt="proof" />
+              </div>
+              <!-- Buttons -->
+              <div class="space-y-2">
+                <button onclick="driverTakePhoto()" id="btn-photo" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                  📸 ถ่ายรูปหลักฐาน
+                </button>
+                <button onclick="driverConfirm()" id="btn-confirm" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2 opacity-50" disabled>
+                  ✅ ยืนยันส่งสำเร็จ
+                </button>
+              </div>
+              <!-- Status -->
+              <div id="driver-status" class="bg-slate-800 rounded-xl p-2 text-center text-xs text-slate-400">
+                รอการดำเนินการ...
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Job list -->
+        <div class="space-y-3">
+          <div class="glass rounded-xl p-4">
+            <div class="text-white font-bold mb-4">รายการงานวันนี้ — Route B</div>
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-3 glass-light rounded-lg p-3">
+                <div class="w-7 h-7 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-bold">✓</div>
+                <div class="flex-1">
+                  <div class="text-sm text-white">คุณสมศักดิ์ — ลาดพร้าว 71</div>
+                  <div class="text-xs text-slate-500">ส่งแล้ว 09:42 น.</div>
+                </div>
+                <span class="badge-green text-xs px-2 py-0.5 rounded-full">✓</span>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-lg p-3">
+                <div class="w-7 h-7 rounded-full bg-green-500 flex items-center justify-center text-white text-xs font-bold">✓</div>
+                <div class="flex-1">
+                  <div class="text-sm text-white">คุณวันดี — รามคำแหง 20</div>
+                  <div class="text-xs text-slate-500">ส่งแล้ว 11:15 น.</div>
+                </div>
+                <span class="badge-green text-xs px-2 py-0.5 rounded-full">✓</span>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-lg p-3 border border-blue-500/30">
+                <div class="w-7 h-7 rounded-full bg-blue-500 flex items-center justify-center text-white text-xs font-bold animate-pulse">4</div>
+                <div class="flex-1">
+                  <div class="text-sm text-white font-medium">คุณมานี — รามคำแหง 41</div>
+                  <div class="text-xs text-blue-400">กำลังดำเนินการ...</div>
+                </div>
+                <span class="badge-blue text-xs px-2 py-0.5 rounded-full">Now</span>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-lg p-3 opacity-50">
+                <div class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 text-xs font-bold">5</div>
+                <div class="flex-1">
+                  <div class="text-sm text-slate-400">คุณประหยัด — สวนหลวง ร.9</div>
+                  <div class="text-xs text-slate-500">รอดำเนินการ</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-lg p-3 opacity-50">
+                <div class="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 text-xs font-bold">6-8</div>
+                <div class="flex-1"><div class="text-sm text-slate-400">รอดำเนินการอีก 4 จุด</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="glass-light rounded-xl p-4">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-sm text-slate-400">ความคืบหน้า Route B</span>
+              <span class="text-sm font-bold text-white">3/8</span>
+            </div>
+            <div class="w-full bg-slate-700 rounded-full h-2.5">
+              <div class="bg-gradient-to-r from-blue-500 to-green-400 h-2.5 rounded-full progress-fill" style="width:37%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Owner/Dashboard -->
+    <div id="tab-owner" class="tab-content hidden" id="dashboard">
+      <div class="glass rounded-2xl p-6 max-w-5xl mx-auto">
+        <!-- Stats -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="glass-light rounded-xl p-4">
+            <div class="text-slate-400 text-xs mb-1">งานทั้งหมดวันนี้</div>
+            <div class="text-3xl font-black text-white">48</div>
+            <div class="text-xs text-green-400 mt-1">+12% จากเมื่อวาน</div>
+          </div>
+          <div class="glass-light rounded-xl p-4">
+            <div class="text-slate-400 text-xs mb-1">ส่งสำเร็จ</div>
+            <div class="text-3xl font-black text-green-400">39</div>
+            <div class="text-xs text-slate-500 mt-1">81.3% success rate</div>
+          </div>
+          <div class="glass-light rounded-xl p-4">
+            <div class="text-slate-400 text-xs mb-1">กำลังส่ง</div>
+            <div class="text-3xl font-black text-blue-400">7</div>
+            <div class="flex items-center gap-1 text-xs text-blue-400 mt-1"><span class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse"></span> Live</div>
+          </div>
+          <div class="glass-light rounded-xl p-4">
+            <div class="text-slate-400 text-xs mb-1">มีปัญหา</div>
+            <div class="text-3xl font-black text-red-400">2</div>
+            <div class="text-xs text-red-400 mt-1">ต้องดำเนินการ</div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-5">
+          <!-- Left: delivery list -->
+          <div class="lg:col-span-2 space-y-3">
+            <div class="text-white font-bold mb-2">รายการส่งของวันนี้</div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-3 glass-light rounded-xl p-3 hover:bg-blue-900/20 cursor-pointer transition" onclick="showDetail('A')">
+                <div class="w-9 h-9 rounded-xl bg-green-500/20 flex items-center justify-center text-sm font-bold text-green-400">A</div>
+                <div class="flex-1">
+                  <div class="text-sm text-white font-medium flex items-center gap-2">Route A — สุขุมวิท
+                    <span class="badge-green text-xs px-2 py-0.5 rounded-full">สำเร็จ</span>
+                  </div>
+                  <div class="flex items-center gap-3 mt-1">
+                    <div class="text-xs text-slate-500">10/10 stops</div>
+                    <div class="flex-1 bg-slate-700 rounded-full h-1.5"><div class="bg-green-400 h-1.5 rounded-full" style="width:100%"></div></div>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-500">คนขับ: วิชัย</div>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-xl p-3 hover:bg-blue-900/20 cursor-pointer transition border border-blue-500/20" onclick="showDetail('B')">
+                <div class="w-9 h-9 rounded-xl bg-blue-500/20 flex items-center justify-center text-sm font-bold text-blue-400">B</div>
+                <div class="flex-1">
+                  <div class="text-sm text-white font-medium flex items-center gap-2">Route B — รามคำแหง
+                    <span class="badge-blue text-xs px-2 py-0.5 rounded-full">กำลังส่ง</span>
+                  </div>
+                  <div class="flex items-center gap-3 mt-1">
+                    <div class="text-xs text-slate-500">3/8 stops</div>
+                    <div class="flex-1 bg-slate-700 rounded-full h-1.5"><div class="bg-blue-400 h-1.5 rounded-full progress-fill" style="width:37%"></div></div>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-500">คนขับ: สมชาย</div>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-xl p-3 hover:bg-blue-900/20 cursor-pointer transition" onclick="showDetail('C')">
+                <div class="w-9 h-9 rounded-xl bg-orange-500/20 flex items-center justify-center text-sm font-bold text-orange-400">C</div>
+                <div class="flex-1">
+                  <div class="text-sm text-white font-medium flex items-center gap-2">Route C — ลาดพร้าว
+                    <span class="badge-orange text-xs px-2 py-0.5 rounded-full">กำลังส่ง</span>
+                  </div>
+                  <div class="flex items-center gap-3 mt-1">
+                    <div class="text-xs text-slate-500">6/10 stops</div>
+                    <div class="flex-1 bg-slate-700 rounded-full h-1.5"><div class="bg-orange-400 h-1.5 rounded-full" style="width:60%"></div></div>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-500">คนขับ: ประหยัด</div>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-xl p-3 opacity-60">
+                <div class="w-9 h-9 rounded-xl bg-slate-700 flex items-center justify-center text-sm font-bold text-slate-400">D</div>
+                <div class="flex-1">
+                  <div class="text-sm text-slate-400 flex items-center gap-2">Route D — บางนา
+                    <span class="badge-gray text-xs px-2 py-0.5 rounded-full">รอดำเนินการ</span>
+                  </div>
+                  <div class="flex items-center gap-3 mt-1">
+                    <div class="text-xs text-slate-500">0/12 stops</div>
+                    <div class="flex-1 bg-slate-700 rounded-full h-1.5"><div class="bg-slate-600 h-1.5 rounded-full" style="width:0%"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 glass-light rounded-xl p-3 border border-red-500/20">
+                <div class="w-9 h-9 rounded-xl bg-red-500/20 flex items-center justify-center text-sm font-bold text-red-400">!</div>
+                <div class="flex-1">
+                  <div class="text-sm text-red-400 flex items-center gap-2">2 งานมีปัญหา
+                    <span class="badge-red text-xs px-2 py-0.5 rounded-full">ต้องแก้ไข</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">ลูกค้าไม่รับโทรศัพท์ / ที่อยู่ไม่ถูกต้อง</div>
+                </div>
+                <button class="text-xs badge-red px-3 py-1.5 rounded-lg hover:bg-red-500/30 transition">ดู</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: detail panel -->
+          <div>
+            <div id="detail-panel" class="glass-light rounded-xl p-4">
+              <div class="text-white font-bold mb-4">หลักฐานการส่ง</div>
+              <div id="detail-content">
+                <!-- Default: Route A detail -->
+                <div class="space-y-3">
+                  <div class="rounded-xl overflow-hidden"><img src="https://picsum.photos/300/160?random=10" class="w-full h-32 object-cover" alt="proof"/></div>
+                  <button class="w-full glass border border-blue-500/30 text-blue-400 text-xs py-2 rounded-lg hover:bg-blue-900/30 transition">🔍 ดูรูปเต็ม</button>
+                  <div class="space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">ลูกค้า</span><span class="text-white">คุณสมชาย ใจดี</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">สถานะ</span><span class="text-green-400">✓ ส่งสำเร็จ</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">เวลา</span><span class="text-white">14:32:15 น.</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">GPS</span><span class="text-blue-400">13.7563°N 100.5018°E</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">คนขับ</span><span class="text-white">วิชัย สมบัติ</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LIVE MAP ===== -->
+<section class="section-bg py-20 px-6 reveal" id="map-section">
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-10">
+      <span class="badge-green px-3 py-1 rounded-full text-sm font-medium mb-4 inline-block flex items-center gap-2 w-fit mx-auto"><span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span>Live Now</span>
+      <h2 class="text-3xl sm:text-4xl font-black text-white mb-3">แผนที่ติดตาม <span class="gradient-text-green">Real-time</span></h2>
+      <p class="text-slate-400">เห็นทุกคันพร้อมกัน ไม่พลาดทุกการเคลื่อนไหว</p>
+    </div>
+    <div class="grid lg:grid-cols-3 gap-6">
+      <!-- Map -->
+      <div class="lg:col-span-2">
+        <div class="glass rounded-2xl overflow-hidden">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700/50">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+              <span class="text-sm text-white font-medium">Live Map — Bangkok</span>
+            </div>
+            <div class="flex gap-2">
+              <span class="badge-green text-xs px-2 py-0.5 rounded-full">3 คันออนไลน์</span>
+            </div>
+          </div>
+          <div class="map-bg map-grid h-72 relative" id="main-map">
+            <!-- Road lines -->
+            <svg class="absolute inset-0 w-full h-full" viewBox="0 0 700 290" preserveAspectRatio="none">
+              <line x1="0" y1="145" x2="700" y2="145" stroke="rgba(255,255,255,.05)" stroke-width="12"/>
+              <line x1="350" y1="0" x2="350" y2="290" stroke="rgba(255,255,255,.05)" stroke-width="12"/>
+              <line x1="0" y1="80" x2="700" y2="80" stroke="rgba(255,255,255,.03)" stroke-width="6"/>
+              <line x1="0" y1="220" x2="700" y2="220" stroke="rgba(255,255,255,.03)" stroke-width="6"/>
+              <line x1="175" y1="0" x2="175" y2="290" stroke="rgba(255,255,255,.03)" stroke-width="6"/>
+              <line x1="525" y1="0" x2="525" y2="290" stroke="rgba(255,255,255,.03)" stroke-width="6"/>
+              <!-- Routes -->
+              <path d="M 50 250 Q 150 150 280 170 Q 380 190 420 100 Q 460 40 580 60" stroke="#3b82f6" stroke-width="2" fill="none" stroke-dasharray="8,5" opacity=".5"/>
+              <path d="M 80 50 Q 200 120 300 100 Q 450 80 600 160" stroke="#f97316" stroke-width="2" fill="none" stroke-dasharray="8,5" opacity=".5"/>
+              <path d="M 100 200 Q 250 230 400 200 Q 500 180 650 220" stroke="#22c55e" stroke-width="2" fill="none" stroke-dasharray="8,5" opacity=".5"/>
+            </svg>
+
+            <!-- Vehicle markers -->
+            <div class="vehicle-marker" style="top:52%;left:37%" onclick="showVehiclePopup(1)">
+              <div class="relative">
+                <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center border-2 border-white shadow-xl text-lg">🚚</div>
+                <div class="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-slate-900 animate-ping-slow"></div>
+                <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap border border-slate-700">BKK-1234</div>
+              </div>
+            </div>
+            <div class="vehicle-marker" style="top:22%;left:62%" onclick="showVehiclePopup(2)">
+              <div class="relative">
+                <div class="w-10 h-10 bg-orange-500 rounded-full flex items-center justify-center border-2 border-white shadow-xl text-lg">🚐</div>
+                <div class="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full border border-slate-900 animate-ping-slow"></div>
+                <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap border border-slate-700">BKK-5678</div>
+              </div>
+            </div>
+            <div class="vehicle-marker" style="top:65%;left:75%" onclick="showVehiclePopup(3)">
+              <div class="relative">
+                <div class="w-10 h-10 bg-green-600 rounded-full flex items-center justify-center border-2 border-white shadow-xl text-lg">🚛</div>
+                <div class="absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full border border-slate-900"></div>
+                <div class="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white text-xs px-1.5 py-0.5 rounded whitespace-nowrap border border-slate-700">BKK-9012</div>
+              </div>
+            </div>
+
+            <!-- Map overlay info -->
+            <div class="absolute top-3 right-3 glass px-3 py-2 rounded-xl text-xs space-y-1">
+              <div class="flex items-center gap-2"><span class="w-2 h-2 bg-blue-400 rounded-full"></span><span class="text-slate-300">กำลังส่ง</span></div>
+              <div class="flex items-center gap-2"><span class="w-2 h-2 bg-green-400 rounded-full"></span><span class="text-slate-300">ส่งแล้ว</span></div>
+              <div class="flex items-center gap-2"><span class="w-2 h-2 bg-yellow-400 rounded-full"></span><span class="text-slate-300">มีปัญหา</span></div>
+            </div>
+            <div class="absolute bottom-3 left-3 glass px-3 py-1.5 rounded-xl text-xs text-green-400 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></span> อัปเดตล่าสุด: 14:32:45
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle list -->
+      <div class="space-y-3">
+        <div class="text-white font-bold">รถที่ออนไลน์ (3)</div>
+        <div class="glass rounded-xl p-4 cursor-pointer hover:border-blue-500/40 transition border border-slate-700" onclick="showVehiclePopup(1)">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center text-lg">🚚</div>
+            <div>
+              <div class="text-white text-sm font-medium">BKK-1234</div>
+              <div class="text-slate-400 text-xs">วิชัย สมบัติ</div>
+            </div>
+            <span class="ml-auto badge-blue text-xs px-2 py-0.5 rounded-full">กำลังส่ง</span>
+          </div>
+          <div class="text-xs text-slate-500">Route B • Stop 4/8 • เร็วๆ นี้: รามคำแหง 41</div>
+          <div class="w-full bg-slate-700 rounded-full h-1 mt-2"><div class="bg-blue-400 h-1 rounded-full" style="width:50%"></div></div>
+        </div>
+        <div class="glass rounded-xl p-4 cursor-pointer hover:border-orange-500/40 transition border border-slate-700" onclick="showVehiclePopup(2)">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center text-lg">🚐</div>
+            <div>
+              <div class="text-white text-sm font-medium">BKK-5678</div>
+              <div class="text-slate-400 text-xs">สมชาย มั่นใจ</div>
+            </div>
+            <span class="ml-auto badge-orange text-xs px-2 py-0.5 rounded-full">กำลังส่ง</span>
+          </div>
+          <div class="text-xs text-slate-500">Route C • Stop 6/10 • เร็วๆ นี้: ลาดพร้าว 87</div>
+          <div class="w-full bg-slate-700 rounded-full h-1 mt-2"><div class="bg-orange-400 h-1 rounded-full" style="width:60%"></div></div>
+        </div>
+        <div class="glass rounded-xl p-4 cursor-pointer hover:border-yellow-500/40 transition border border-slate-700" onclick="showVehiclePopup(3)">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-10 h-10 bg-yellow-500/20 rounded-xl flex items-center justify-center text-lg">🚛</div>
+            <div>
+              <div class="text-white text-sm font-medium">BKK-9012</div>
+              <div class="text-slate-400 text-xs">ประหยัด รู้คุณค่า</div>
+            </div>
+            <span class="ml-auto badge-orange text-xs px-2 py-0.5 rounded-full">มีปัญหา</span>
+          </div>
+          <div class="text-xs text-slate-500">Route D • ลูกค้าไม่รับโทรศัพท์</div>
+          <div class="w-full bg-slate-700 rounded-full h-1 mt-2"><div class="bg-yellow-400 h-1 rounded-full" style="width:30%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA SECTION ===== -->
+<section class="py-24 px-6 reveal" id="contact" style="background: radial-gradient(ellipse at 50% 50%, rgba(37,99,235,.2) 0%, rgba(249,115,22,.1) 50%, transparent 80%), #0f172a;">
+  <div class="max-w-3xl mx-auto text-center">
+    <div class="inline-flex items-center gap-2 glass px-4 py-2 rounded-full text-sm mb-8">
+      <span class="text-orange-400">🔥</span>
+      <span class="text-slate-300">ทดลองใช้ฟรี 14 วัน — ไม่ต้องใช้บัตรเครดิต</span>
+    </div>
+    <h2 class="text-4xl sm:text-5xl font-black text-white mb-6">
+      พร้อมเปลี่ยนระบบส่งของ<br/>
+      <span class="gradient-text">ให้มีหลักฐานทุกครั้ง?</span>
+    </h2>
+    <p class="text-slate-400 text-lg mb-10 max-w-xl mx-auto">เริ่มต้นได้ใน 5 นาที ไม่ต้องติดตั้ง ไม่ต้องมี IT ทีม รองรับทุกธุรกิจ</p>
+    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+      <button class="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white font-black px-10 py-5 rounded-2xl text-xl transition glow-orange">
+        🚀 เริ่มใช้งานฟรี 14 วัน
+      </button>
+      <button class="inline-flex items-center justify-center gap-3 glass hover:bg-blue-900/30 text-white font-semibold px-10 py-5 rounded-2xl text-xl transition">
+        💬 ติดต่อทีม Sales
+      </button>
+    </div>
+    <p class="text-slate-600 text-sm mt-6">ไม่มีสัญญาผูกมัด • ยกเลิกได้ทุกเวลา • ซัพพอร์ต 24/7</p>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="border-t border-slate-800 py-10 px-6" style="background:#0a0f1a">
+  <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      </div>
+      <span class="font-bold text-white">Deliver<span class="text-blue-400">Proof</span></span>
+    </div>
+    <div class="text-slate-600 text-sm">© 2025 DeliverProof. Delivery Tracking & Proof of Delivery System.</div>
+    <div class="flex gap-4 text-sm text-slate-500">
+      <a href="#" class="hover:text-white transition">Privacy</a>
+      <a href="#" class="hover:text-white transition">Terms</a>
+      <a href="#" class="hover:text-white transition">Contact</a>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== VEHICLE POPUP ===== -->
+<div id="vehicle-popup" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden" onclick="closePopup(event)">
+  <div class="glass rounded-2xl p-6 max-w-sm w-full" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-4">
+      <h3 id="popup-title" class="text-white font-bold text-lg">รายละเอียดรถ</h3>
+      <button onclick="closeVehiclePopup()" class="text-slate-400 hover:text-white transition">✕</button>
+    </div>
+    <div id="popup-content"></div>
+  </div>
+</div>
+
+<script>
+// Navbar scroll effect
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('navbar');
+  nav.classList.toggle('scrolled', window.scrollY > 20);
+});
+
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.remove('hidden');
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+}
+
+// Driver simulation
+let photoTaken = false;
+function driverTakePhoto() {
+  photoTaken = true;
+  document.getElementById('phone-photo-placeholder').classList.add('hidden');
+  document.getElementById('phone-photo-img').classList.remove('hidden');
+  document.getElementById('btn-confirm').disabled = false;
+  document.getElementById('btn-confirm').classList.remove('opacity-50');
+  document.getElementById('btn-photo').textContent = '✓ ถ่ายรูปแล้ว';
+  document.getElementById('btn-photo').classList.add('opacity-60');
+  document.getElementById('driver-status').textContent = '📸 ถ่ายรูปสำเร็จ — กดยืนยันได้เลย';
+  document.getElementById('driver-status').classList.add('text-orange-400');
+}
+function driverConfirm() {
+  if (!photoTaken) return;
+  document.getElementById('driver-status').textContent = '✅ ส่งสำเร็จแล้ว! 14:34:02 น.';
+  document.getElementById('driver-status').classList.remove('text-orange-400');
+  document.getElementById('driver-status').classList.add('text-green-400');
+  document.getElementById('btn-confirm').textContent = '✅ ส่งสำเร็จแล้ว!';
+  document.getElementById('btn-confirm').classList.remove('bg-green-500','hover:bg-green-600');
+  document.getElementById('btn-confirm').classList.add('bg-slate-700');
+  document.getElementById('btn-confirm').disabled = true;
+}
+
+// Detail panel
+const details = {
+  'A': { name:'คุณสมชาย ใจดี', status:'✓ ส่งสำเร็จ', statusClass:'text-green-400', time:'14:32:15 น.', gps:'13.7563°N 100.5018°E', driver:'วิชัย สมบัติ', img:'https://picsum.photos/300/160?random=10' },
+  'B': { name:'คุณมานี มีทรัพย์', status:'🔄 กำลังส่ง', statusClass:'text-blue-400', time:'14:20:00 น.', gps:'13.7891°N 100.6234°E', driver:'สมชาย มั่นใจ', img:'https://picsum.photos/300/160?random=20' },
+  'C': { name:'คุณวันดี สุขสม', status:'🔄 กำลังส่ง', statusClass:'text-orange-400', time:'13:55:10 น.', gps:'13.8123°N 100.5789°E', driver:'ประหยัด รู้คุณค่า', img:'https://picsum.photos/300/160?random=30' },
+};
+function showDetail(route) {
+  const d = details[route];
+  if (!d) return;
+  document.getElementById('detail-content').innerHTML = `
+    <div class="space-y-3">
+      <div class="rounded-xl overflow-hidden"><img src="${d.img}" class="w-full h-32 object-cover" alt="proof"/></div>
+      <button class="w-full glass border border-blue-500/30 text-blue-400 text-xs py-2 rounded-lg hover:bg-blue-900/30 transition">🔍 ดูรูปเต็ม</button>
+      <div class="space-y-2 text-xs">
+        <div class="flex justify-between"><span class="text-slate-500">ลูกค้า</span><span class="text-white">${d.name}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">สถานะ</span><span class="${d.statusClass}">${d.status}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">เวลา</span><span class="text-white">${d.time}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">GPS</span><span class="text-blue-400">${d.gps}</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">คนขับ</span><span class="text-white">${d.driver}</span></div>
+      </div>
+    </div>`;
+}
+
+// Vehicle popup
+const vehicles = {
+  1: { plate:'BKK-1234', driver:'วิชัย สมบัติ', route:'Route B', stop:'4/8', status:'กำลังส่ง', statusClass:'badge-blue', gps:'13.7234° N, 100.5312° E', speed:'42 กม./ชม.', next:'รามคำแหง 41', icon:'🚚', color:'blue' },
+  2: { plate:'BKK-5678', driver:'สมชาย มั่นใจ', route:'Route C', stop:'6/10', status:'กำลังส่ง', statusClass:'badge-orange', gps:'13.8012° N, 100.5678° E', speed:'35 กม./ชม.', next:'ลาดพร้าว 87', icon:'🚐', color:'orange' },
+  3: { plate:'BKK-9012', driver:'ประหยัด รู้คุณค่า', route:'Route D', stop:'3/12', status:'มีปัญหา', statusClass:'badge-red', gps:'13.7456° N, 100.6123° E', speed:'0 กม./ชม.', next:'บางนา 35 (ลูกค้าไม่รับ)', icon:'🚛', color:'red' },
+};
+function showVehiclePopup(id) {
+  const v = vehicles[id];
+  document.getElementById('popup-title').textContent = `${v.icon} ${v.plate}`;
+  document.getElementById('popup-content').innerHTML = `
+    <div class="space-y-3">
+      <div class="flex items-center gap-3 glass-light rounded-xl p-3">
+        <div class="w-12 h-12 bg-${v.color}-500/20 rounded-xl flex items-center justify-center text-2xl">${v.icon}</div>
+        <div><div class="text-white font-bold">${v.plate}</div><div class="text-slate-400 text-sm">${v.driver}</div></div>
+        <span class="ml-auto ${v.statusClass} text-xs px-2 py-0.5 rounded-full">${v.status}</span>
+      </div>
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between py-2 border-b border-slate-700/50"><span class="text-slate-500">เส้นทาง</span><span class="text-white">${v.route}</span></div>
+        <div class="flex justify-between py-2 border-b border-slate-700/50"><span class="text-slate-500">Stop</span><span class="text-white">${v.stop}</span></div>
+        <div class="flex justify-between py-2 border-b border-slate-700/50"><span class="text-slate-500">ความเร็ว</span><span class="text-white">${v.speed}</span></div>
+        <div class="flex justify-between py-2 border-b border-slate-700/50"><span class="text-slate-500">GPS</span><span class="text-blue-400 text-xs">${v.gps}</span></div>
+        <div class="flex justify-between py-2"><span class="text-slate-500">จุดถัดไป</span><span class="text-white text-xs">${v.next}</span></div>
+      </div>
+      <button onclick="closeVehiclePopup()" class="w-full glass border border-slate-700 text-slate-300 py-2.5 rounded-xl text-sm hover:bg-slate-800 transition">ปิด</button>
+    </div>`;
+  document.getElementById('vehicle-popup').classList.remove('hidden');
+}
+function closeVehiclePopup() { document.getElementById('vehicle-popup').classList.add('hidden'); }
+function closePopup(e) { if (e.target === document.getElementById('vehicle-popup')) closeVehiclePopup(); }
+
+// Trigger progress animations when visible
+window.addEventListener('load', () => {
+  setTimeout(() => { document.querySelectorAll('.progress-fill').forEach(el => { const w = el.style.width; el.style.width = '0'; setTimeout(() => el.style.width = w, 100); }); }, 500);
+});
+</script>
+</body>
+</html>
